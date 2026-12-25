@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shah Telecom — Designed in glass</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #050507; font-family: 'Inter', sans-serif; }
+  body { position: relative; }
+
+  @font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 400 650;
+    font-display: swap;
+    src: url('https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.0.0/files/inter-variable.woff2') format('woff2');
+  }
+
+  #canvas-container { position: fixed; top:0; left:0; width:100%; height:100%; z-index:1; }
+
+  #text-layer {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    pointer-events:none; z-index:10;
+    transform-origin:0 0; will-change:transform;
+    opacity:0; transition:opacity .3s ease;
+  }
+  #text-layer.visible { opacity:1; }
+
+  .page-content {
+    position:absolute; top:0; left:0;
+    width:1730px; height:100%;
+    transform-origin:0 0; pointer-events:none;
+    user-select:text; -webkit-user-select:text;
+  }
+  .page-content .interactive { pointer-events:auto; cursor:pointer; }
+
+  #definitions-view {
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    z-index:20; display:flex; flex-direction:column;
+    justify-content:center; align-items:flex-start;
+    pointer-events:none; opacity:0; transition:opacity .4s ease;
+  }
+  #definitions-view.visible { opacity:1; pointer-events:auto; }
+
+  .def-column {
+    position:absolute; left:32.4%; top:35.9%;
+    width:33.9%; transform:translateY(-50%); color:#fff;
+  }
+  .def-title {
+    font-weight:650; font-size:1.36vw; letter-spacing:-0.022em;
+    line-height:1.2; margin-bottom:2.2vw; color:#fff;
+  }
+  .def-item {
+    font-size:0.73vw; line-height:1.72;
+    color:rgba(255,255,255,0.6); margin-bottom:1.05vw;
+  }
+  .def-item strong { color:#fff; font-weight:600; }
+  .def-item .em-dash { color:#fff; font-weight:400; }
+
+  #back-button {
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    z-index:25; pointer-events:none;
+  }
+  #back-button .sliver-hit {
+    position:absolute; pointer-events:none; cursor:pointer;
+    transform-origin:center; transition:transform .3s ease;
+  }
+  #back-button .sliver-label {
+    position:absolute; font-size:0.66vw; font-weight:500;
+    color:#fff; pointer-events:none; cursor:pointer;
+    transition:color .25s ease; white-space:nowrap;
+    transform-origin:center;
+  }
+  #back-button .sliver-label:hover { color:#b9abff; }
+
+  #fallback {
+    display:none; position:fixed; top:0; left:0;
+    width:100%; height:100%; z-index:100;
+    background:#050507; color:#f5f5f7;
+    padding:5vw; overflow-y:auto; font-family:'Inter',sans-serif;
+  }
+  #fallback h1 {
+    font-weight:500; font-size:5vw; line-height:.97;
+    letter-spacing:-0.045em;
+    background:linear-gradient(to bottom,#dcdce0,#bdbdc3);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    margin-bottom:2vw;
+  }
+  #fallback .eyebrow {
+    font-size:.9vw; letter-spacing:.2em;
+    color:rgba(255,255,255,.38); margin-bottom:1.5vw;
+    text-transform:uppercase;
+  }
+  #fallback p {
+    font-size:1.2vw; line-height:1.6;
+    color:rgba(255,255,255,.55); max-width:45vw; margin-bottom:2vw;
+  }
+  #fallback .pill {
+    display:inline-block; padding:.8vw 2vw; border-radius:6px;
+    background:#fff; color:#000; font-weight:500; font-size:1vw;
+    margin-right:1vw; cursor:pointer; text-decoration:none;
+  }
+  #fallback .pill:hover { background:#36d67e; }
+  #fallback .link {
+    color:#fff; text-decoration:none; font-size:1vw;
+    border-bottom:1px solid transparent; cursor:pointer;
+  }
+  #fallback .link:hover { border-bottom-color:#fff; }
+
+  .no-select { user-select:none; -webkit-user-select:none; }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<div id="text-layer">
+  <div class="page-content" id="page-content">
+    <div id="dom-eyebrow" class="no-select" style="position:absolute; left:13.5%; top:13.5%; font-size:11px; letter-spacing:0.2em; color:rgba(255,255,255,0.38); text-transform:uppercase; font-weight:500;">PREMIUM IPHONE RETAILER</div>
+    <div id="dom-headline" style="position:absolute; left:13.5%; top:19%; font-weight:500; font-size:132px; line-height:0.97; letter-spacing:-0.045em; background:linear-gradient(to bottom, #dcdce0, #bdbdc3); -webkit-background-clip:text; -webkit-text-fill-color:transparent; pointer-events:none; user-select:text;">iPhones<br>in glass.</div>
+    <div id="dom-sub" style="position:absolute; left:13.5%; top:45%; font-size:20px; line-height:1.5; color:rgba(255,255,255,0.55); max-width:520px; font-weight:400; pointer-events:none; user-select:text;">100% authentic iPhones with real 3D previews. Live<br>stock across 7 branches — Pakistan &amp; Japan.</div>
+    <div id="dom-pill" class="interactive" style="position:absolute; left:13.5%; top:58%; width:116px; height:40px; border-radius:6px; background:#fff; color:#000; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:500; cursor:pointer; user-select:none;">Visit store</div>
+    <div id="dom-link" class="interactive" style="position:absolute; left:13.5%; top:66%; font-size:14px; color:#fff; font-weight:400; cursor:pointer; text-decoration:none; border-bottom:1px solid transparent; user-select:none; padding-bottom:2px;">Explore models →</div>
+    <div style="position:absolute; left:13.5%; bottom:5%; font-size:11px; color:rgba(255,255,255,0.34);">© Shah Telecom</div>
+    <div style="position:absolute; right:5%; bottom:5%; font-size:11px; color:rgba(255,255,255,0.34);">iPhone 15 Pro · 3D preview</div>
+    <div style="position:absolute; left:3%; top:2.5%; display:flex; align-items:center; gap:12px;">
+      <div style="width:20px; height:20px; border-radius:4px; background:#fff;"></div>
+      <span style="font-size:16px; font-weight:500; color:#fff;">Shah Telecom</span>
+    </div>
+    <div style="position:absolute; right:3%; top:2.5%; display:flex; align-items:center; gap:24px;">
+      <span class="interactive" style="font-size:14px; color:rgba(255,255,255,0.6); cursor:pointer;">iPhones</span>
+      <span class="interactive" style="font-size:14px; color:rgba(255,255,255,0.6); cursor:pointer;">Branches</span>
+      <span class="interactive" style="font-size:14px; color:rgba(255,255,255,0.6); cursor:pointer;">About</span>
+      <span class="interactive" style="font-size:14px; color:#fff; cursor:pointer;">Contact</span>
+    </div>
+  </div>
+</div>
+
+<div id="definitions-view">
+  <div class="def-column">
+    <div class="def-title">Seven branches. One standard.</div>
+    <div class="def-item"><strong>Mardan</strong> <span class="em-dash">—</span> Main branch. City Center, Mardan, KPK. Our flagship store and warehouse hub for the northern region.</div>
+    <div class="def-item"><strong>Peshawar</strong> <span class="em-dash">—</span> University Road, Peshawar, KPK. Serving the provincial capital with the full iPhone lineup.</div>
+    <div class="def-item"><strong>Swat</strong> <span class="em-dash">—</span> Mingora, Swat, KPK. Your local iPhone destination in the valley.</div>
+    <div class="def-item"><strong>Rawalpindi</strong> <span class="em-dash">—</span> Saddar, Rawalpindi, Punjab. Serving the twin cities with authentic stock daily.</div>
+    <div class="def-item"><strong>Islamabad</strong> <span class="em-dash">—</span> Blue Area, Islamabad. Premium retail experience in the capital.</div>
+    <div class="def-item"><strong>Karachi</strong> <span class="em-dash">—</span> Main Boulevard, Karachi, Sindh. Our southern flagship for Sindh.</div>
+    <div class="def-item"><strong>Japan</strong> <span class="em-dash">—</span> Tokyo. Our international branch, sourcing and distribution hub for authentic Apple stock.</div>
+  </div>
+</div>
+
+<div id="back-button">
+  <div class="sliver-hit" id="sliver-hit"></div>
+  <div class="sliver-label" id="sliver-label">← Back</div>
+</div>
+
+<div id="fallback">
+  <div class="eyebrow">PREMIUM IPHONE RETAILER</div>
+  <h1>iPhones<br>in glass.</h1>
+  <p>100% authentic iPhones with real 3D previews. Live stock across 7 branches — Pakistan &amp; Japan.</p>
+  <div>
+    <a class="pill" href="#" onclick="return false;">Visit store</a>
+    <a class="link" href="#" onclick="return false;">Explore models →</a>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let webglAvailable = true;
+try {
+  const c = document.createElement('canvas');
+  const gl = c.getContext('webgl2') || c.getContext('webgl');
+  if (!gl) webglAvailable = false;
+} catch (e) { webglAvailable = false; }
+
+if (prefersReducedMotion || !webglAvailable) {
+  document.getElementById('fallback').style.display = 'block';
+  document.getElementById('canvas-container').style.display = 'none';
+  document.getElementById('text-layer').style.display = 'none';
+  document.getElementById('definitions-view').style.display = 'none';
+  document.getElementById('back-button').style.display = 'none';
+} else {
+  init();
+}
+
+function init() {
+  const BG = 0x050507;
+  const CAMERA_FOV = 30;
+  const BLOCK_MARGIN_X = 0.055;
+  const BLOCK_MARGIN_Y = 0.085;
+  const NAV_HEIGHT_FRAC = 0.108;
+  const GAP = 14;
+  const CORNER_RADIUS = 20;
+  const DEPTH = 13;
+  const BEVEL = 2.6;
+  const REF_WIDTH = 1730;
+
+  const container = document.getElementById('canvas-container');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(BG);
+
+  const camera = new THREE.PerspectiveCamera(CAMERA_FOV, window.innerWidth / window.innerHeight, 0.1, 10000);
+  function updateCamera() {
+    const w = window.innerWidth, h = window.innerHeight;
+    camera.aspect = w / h;
+    const dist = (h / 2) / Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2));
+    camera.position.set(w / 2, -h / 2, dist);
+    camera.lookAt(w / 2, -h / 2, 0);
+    camera.updateProjectionMatrix();
+  }
+  updateCamera();
+
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+  const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = envTex;
+  scene.environmentIntensity = 0.42;
+
+  const keyLight = new THREE.DirectionalLight(0xddeeff, 1.2);
+  keyLight.position.set(-0.5, 1, 0.8);
+  scene.add(keyLight);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+
+  let blockLeft, blockTop, blockWidth, blockHeight, S = 1;
+  let panelW, panelH, navW, navH, navY, panelY;
+
+  function computeLayout() {
+    const w = window.innerWidth, h = window.innerHeight;
+    blockLeft = w * BLOCK_MARGIN_X;
+    blockTop = h * BLOCK_MARGIN_Y;
+    blockWidth = w * (1 - 2 * BLOCK_MARGIN_X);
+    blockHeight = h * (1 - 2 * BLOCK_MARGIN_Y);
+    S = blockWidth / REF_WIDTH;
+  }
+  function computeBlockMetrics() {
+    computeLayout();
+    navW = blockWidth;
+    navH = blockHeight * NAV_HEIGHT_FRAC;
+    panelW = blockWidth;
+    panelH = blockHeight - navH - GAP;
+    navY = 0;
+    panelY = navH + GAP;
+  }
+  computeBlockMetrics();
+
+  function createGlassMaterial() {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: 0x17171b, roughness: 0.36, clearcoat: 0.7,
+      clearcoatRoughness: 0.12, specularIntensity: 0.7,
+      envMapIntensity: 1.0, iridescence: 0.55, iridescenceIOR: 1.3,
+      iridescenceThicknessRange: [250, 650], metalness: 0.0,
+      side: THREE.FrontSide, transparent: true, opacity: 0.98,
+    });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uCursorPos = { value: new THREE.Vector3(-9999, -9999, 0) };
+      shader.uniforms.uCursorStrength = { value: 0.0 };
+      shader.uniforms.uS = { value: S };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;\nuniform vec3 uCursorPos;\nuniform float uCursorStrength;\nuniform float uS;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          float d = distance(vWorldPos.xy, uCursorPos.xy);
+          float glow = exp(-1.6 * pow(d / (300.0 * uS), 2.0));
+          totalEmissiveRadiance += vec3(0.42, 0.37, 0.62) * 0.16 * glow * uCursorStrength;
+        }`);
+      mat.userData.shader = shader;
+    };
+    return mat;
+  }
+
+  const cellDefs = {
+    A: { points: [[0,0],[0.22,0],[0.385,0.72],[0.34,1],[0,1]] },
+    B: { points: [[0.22,0],[0.515,0],[0.48,0.62],[0.385,0.72]] },
+    C: { points: [[0.515,0],[0.84,0],[0.716,0.49],[0.48,0.62]] },
+    D: { points: [[0.385,0.72],[0.48,0.62],[0.716,0.49],[0.865,1],[0.34,1]] },
+    E: { points: [[0.84,0],[1,0],[1,1],[0.865,1],[0.716,0.49]] },
+  };
+
+  const driftMap = new Map();
+  function getDriftKey(x, y) { return `${Math.round(x*1000)}_${Math.round(y*1000)}`; }
+  const allPoints = new Set();
+  Object.values(cellDefs).forEach(c => c.points.forEach(p => allPoints.add(getDriftKey(p[0], p[1]))));
+  allPoints.forEach(key => {
+    const [xs, ys] = key.split('_');
+    const x = parseFloat(xs)/1000, y = parseFloat(ys)/1000;
+    const isJunction = (Math.abs(x-0.385)<0.001 && Math.abs(y-0.72)<0.001) ||
+                       (Math.abs(x-0.48)<0.001 && Math.abs(y-0.62)<0.001) ||
+                       (Math.abs(x-0.716)<0.001 && Math.abs(y-0.49)<0.001);
+    driftMap.set(key, {
+      baseX: x, baseY: y,
+      ampX: (Math.random()*0.02+0.01)*(Math.random()>0.5?1:-1),
+      ampY: isJunction ? (Math.random()*0.03+0.02)*(Math.random()>0.5?1:-1) : 0,
+      periodX: 10+Math.random()*10, periodY: 10+Math.random()*10,
+      phaseX: Math.random()*Math.PI*2, phaseY: Math.random()*Math.PI*2,
+    });
+  });
+
+  const pageCanvas = document.createElement('canvas');
+  const pageCtx = pageCanvas.getContext('2d');
+  const PAGE_DPR = Math.max(window.devicePixelRatio, 1.5);
+  let pageTex = null;
+
+  function drawPageContent() {
+    const w = panelW, h = panelH;
+    pageCanvas.width = Math.round(w * PAGE_DPR);
+    pageCanvas.height = Math.round(h * PAGE_DPR);
+    pageCtx.setTransform(PAGE_DPR, 0, 0, PAGE_DPR, 0, 0);
+    pageCtx.clearRect(0, 0, w, h);
+    pageCtx.fillStyle = '#000';
+    pageCtx.fillRect(0, 0, w, h);
+
+    // Eyebrow
+    pageCtx.font = `500 ${11*S}px Inter, sans-serif`;
+    pageCtx.fillStyle = 'rgba(255,255,255,0.38)';
+    pageCtx.textBaseline = 'top';
+    pageCtx.fillText('PREMIUM IPHONE RETAILER', 0.135*w, 0.135*h);
+
+    // Headline
+    const hs = Math.min(0.078*w, 0.2*h);
+    pageCtx.font = `500 ${hs}px Inter, sans-serif`;
+    pageCtx.textBaseline = 'top';
+    const grad = pageCtx.createLinearGradient(0, 0.19*h, 0, 0.19*h + hs*2);
+    grad.addColorStop(0, '#dcdce0');
+    grad.addColorStop(1, '#bdbdc3');
+    pageCtx.fillStyle = grad;
+    pageCtx.fillText('iPhones', 0.135*w, 0.19*h);
+    pageCtx.fillText('in glass.', 0.135*w, 0.19*h + hs*0.97);
+
+    // Sub
+    pageCtx.font = `400 ${20*S}px Inter, sans-serif`;
+    pageCtx.fillStyle = 'rgba(255,255,255,0.55)';
+    pageCtx.textBaseline = 'top';
+    pageCtx.fillText('100% authentic iPhones with real 3D previews. Live', 0.135*w, 0.45*h);
+    pageCtx.fillText('stock across 7 branches — Pakistan & Japan.', 0.135*w, 0.45*h + 20*S*1.5);
+
+    // Pill
+    const px = 0.135*w, py = 0.58*h, pw = 116*S, ph = 40*S, pr = 6*S;
+    pageCtx.fillStyle = '#ffffff';
+    pageCtx.beginPath();
+    pageCtx.roundRect(px, py, pw, ph, pr);
+    pageCtx.fill();
+    pageCtx.font = `500 ${14*S}px Inter, sans-serif`;
+    pageCtx.fillStyle = '#000';
+    pageCtx.textBaseline = 'middle';
+    pageCtx.textAlign = 'center';
+    pageCtx.fillText('Visit store', px + pw/2, py + ph/2);
+    pageCtx.textAlign = 'left';
+
+    // Link
+    pageCtx.font = `400 ${14*S}px Inter, sans-serif`;
+    pageCtx.fillStyle = '#fff';
+    pageCtx.textBaseline = 'top';
+    pageCtx.fillText('Explore models →', 0.135*w, 0.66*h);
+
+    // Footer
+    pageCtx.font = `400 ${11*S}px Inter, sans-serif`;
+    pageCtx.fillStyle = 'rgba(255,255,255,0.34)';
+    pageCtx.textBaseline = 'bottom';
+    pageCtx.fillText('© Shah Telecom', 0.135*w, h - 0.05*h);
+    pageCtx.textAlign = 'right';
+    pageCtx.fillText('iPhone 15 Pro · 3D preview', w - 0.05*w, h - 0.05*h);
+    pageCtx.textAlign = 'left';
+  }
+
+  function updatePageTexture() {
+    drawPageContent();
+    if (pageTex) pageTex.dispose();
+    pageTex = new THREE.CanvasTexture(pageCanvas);
+    pageTex.colorSpace = THREE.SRGBColorSpace;
+    pageTex.minFilter = THREE.LinearFilter;
+    pageTex.magFilter = THREE.LinearFilter;
+    pageTex.generateMipmaps = false;
+    pageTex.needsUpdate = true;
+    Object.values(cells).forEach(cell => {
+      if (cell.textMesh) {
+        cell.textMesh.material.map = pageTex;
+        cell.textMesh.material.needsUpdate = true;
+      }
+    });
+  }
+
+  const cells = {};
+  const cellGroup = new THREE.Group();
+  scene.add(cellGroup);
+
+  let navMesh = null;
+  const navMaterial = createGlassMaterial();
+
+  function buildRoundedShape(worldPts, r) {
+    const shape = new THREE.Shape();
+    const n = worldPts.length;
+    for (let i = 0; i < n; i++) {
+      const prev = worldPts[(i-1+n)%n], curr = worldPts[i], next = worldPts[(i+1)%n];
+      const v1 = [prev[0]-curr[0], prev[1]-curr[1]];
+      const v2 = [next[0]-curr[0], next[1]-curr[1]];
+      const l1 = Math.hypot(v1[0], v1[1]), l2 = Math.hypot(v2[0], v2[1]);
+      const u1 = [v1[0]/l1, v1[1]/l1], u2 = [v2[0]/l2, v2[1]/l2];
+      const dot = u1[0]*u2[0] + u1[1]*u2[1];
+      const angle = Math.acos(Math.max(-1, Math.min(1, dot)));
+      const td = r / Math.tan(angle/2);
+      const d1 = Math.min(td, l1*0.4), d2 = Math.min(td, l2*0.4);
+      const p1 = [curr[0]+u1[0]*d1, curr[1]+u1[1]*d1];
+      const p2 = [curr[0]+u2[0]*d2, curr[1]+u2[1]*d2];
+      if (i === 0) shape.moveTo(p1[0], p1[1]);
+      else shape.lineTo(p1[0], p1[1]);
+      shape.quadraticCurveTo(curr[0], curr[1], p2[0], p2[1]);
+    }
+    shape.closePath();
+    return shape;
+  }
+
+  function buildTextGeometry(points, pw, ph) {
+    const shape = new THREE.Shape();
+    const pts = points.map(p => [p[0]*pw, (1-p[1])*ph]);
+    shape.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
+    shape.closePath();
+    const geo = new THREE.ShapeGeometry(shape);
+    const pos = geo.attributes.position;
+    const uvs = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      uvs[i*2] = pos.getX(i) / pw;
+      uvs[i*2+1] = pos.getY(i) / ph;
+    }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    return geo;
+  }
+
+  function buildScene() {
+    computeBlockMetrics();
+    S = blockWidth / REF_WIDTH;
+    while (cellGroup.children.length > 0) {
+      const c = cellGroup.children[0];
+      cellGroup.remove(c);
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) c.material.dispose();
+    }
+    Object.keys(cells).forEach(k => delete cells[k]);
+
+    // Nav slab
+    const navR = 20 * S;
+    const navShape = buildRoundedShape([[0,0],[navW,0],[navW,navH],[0,navH]], navR);
+    const navGeo = new THREE.ExtrudeGeometry(navShape, {
+      depth: DEPTH*S, bevelEnabled: true, bevelThickness: BEVEL*S,
+      bevelSize: BEVEL*S, bevelSegments: 3, curveSegments: 12,
+    });
+    navGeo.translate(0, 0, -DEPTH*S/2);
+    navMesh = new THREE.Mesh(navGeo, navMaterial);
+    navMesh.position.set(blockLeft, blockTop + blockHeight - navH, 0);
+    cellGroup.add(navMesh);
+
+    // Cells
+    Object.entries(cellDefs).forEach(([name, cell]) => {
+      const mat = createGlassMaterial();
+      const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+      cellGroup.add(mesh);
+
+      const textMat = new THREE.MeshBasicMaterial({
+        map: null, transparent: true, opacity: 1,
+        depthWrite: false, side: THREE.DoubleSide,
+      });
+      const textMesh = new THREE.Mesh(new THREE.BufferGeometry(), textMat);
+      cellGroup.add(textMesh);
+
+      cells[name] = {
+        mesh, textMesh, material: mat,
+        basePoints: cell.points, name,
+        hovered: false, targetLift: 0, currentLift: 0,
+        targetTiltX: 0, targetTiltY: 0,
+        currentTiltX: 0, currentTiltY: 0,
+        liftVel: 0, tiltVelX: 0, tiltVelY: 0,
+        flying: false, returning: false,
+      };
+    });
+
+    updatePageTexture();
+    rebuildAllGeometries(0, null, 0);
+  }
+
+  function getDriftedPoints(cell, time, cursorWorld, cursorStrength) {
+    const panelTopWorld = blockTop + blockHeight - navH - GAP;
+    return cell.basePoints.map(p => {
+      const d = driftMap.get(getDriftKey(p[0], p[1]));
+      let x = d.baseX + Math.sin(time * (2*Math.PI/d.periodX) + d.phaseX) * d.ampX;
+      let y = d.baseY + Math.sin(time * (2*Math.PI/d.periodY) + d.phaseY) * d.ampY;
+      if (cursorWorld && cursorStrength > 0.01) {
+        const cx = (cursorWorld.x - blockLeft) / panelW;
+        const cy = (panelTopWorld - cursorWorld.y) / panelH;
+        const dx = x - cx, dy = y - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.6) {
+          const push = (1 - dist/0.6) * 0.05 * cursorStrength;
+          if (dist > 0.0001) { x += (dx/dist)*push; y += (dy/dist)*push; }
+        }
+      }
+      return [x, y];
+    });
+  }
+
+  function rebuildAllGeometries(time, cursorWorld, cursorStrength) {
+    computeBlockMetrics();
+    S = blockWidth / REF_WIDTH;
+    const panelTopWorld = blockTop + blockHeight - navH - GAP;
+
+    Object.entries(cells).forEach(([name, cell]) => {
+      const pts = getDriftedPoints(cell, time, cursorWorld, cursorStrength);
+      const cx = pts.reduce((s,p)=>s+p[0],0)/pts.length;
+      const cy = pts.reduce((s,p)=>s+p[1],0)/pts.length;
+      const insetNorm = (GAP/2) / REF_WIDTH;
+      const insetPts = pts.map(p => {
+        const dx = p[0]-cx, dy = p[1]-cy;
+        const len = Math.hypot(dx,dy);
+        if (len < 0.0001) return p;
+        return [p[0]-(dx/len)*insetNorm, p[1]-(dy/len)*insetNorm];
+      });
+      const worldPts = insetPts.map(p => [p[0]*panelW, (1-p[1])*panelH]);
+      const shape = buildRoundedShape(worldPts, CORNER_RADIUS*S);
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: DEPTH*S, bevelEnabled: true, bevelThickness: BEVEL*S,
+        bevelSize: BEVEL*S, bevelSegments: 3, curveSegments: 12,
+      });
+      geo.translate(0, 0, -DEPTH*S/2);
+      cell.mesh.geometry.dispose();
+      cell.mesh.geometry = geo;
+      cell.mesh.position.set(blockLeft, panelTopWorld - panelH, 0);
+
+      const textGeo = buildTextGeometry(pts, panelW, panelH);
+      cell.textMesh.geometry.dispose();
+      cell.textMesh.geometry = textGeo;
+      cell.textMesh.position.set(blockLeft, panelTopWorld - panelH, DEPTH*S/2 + S);
+      cell.textMesh.material.map = pageTex;
+      cell.textMesh.material.needsUpdate = true;
+    });
+  }
+
+  buildScene();
+
+  // --- Text layer DOM mapping ---
+  const textLayer = document.getElementById('text-layer');
+  const pageContent = document.getElementById('page-content');
+
+  function solveLinearSystem(A, b) {
+    const n = A.length;
+    const M = A.map((row, i) => [...row, b[i]]);
+    for (let i = 0; i < n; i++) {
+      let maxRow = i;
+      for (let k = i+1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+      [M[i], M[maxRow]] = [M[maxRow], M[i]];
+      for (let k = i+1; k < n; k++) {
+        const f = M[k][i] / M[i][i];
+        for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n-1; i >= 0; i--) {
+      let s = M[i][n];
+      for (let j = i+1; j < n; j++) s -= M[i][j] * x[j];
+      x[i] = s / M[i][i];
+    }
+    return x;
+  }
+
+  function updateTextLayer() {
+    const contentW = REF_WIDTH;
+    const contentH = REF_WIDTH * (panelH / panelW);
+    pageContent.style.width = contentW + 'px';
+    pageContent.style.height = contentH + 'px';
+
+    const panelTopWorld = blockTop + blockHeight - navH - GAP;
+    const cornersWorld = [
+      new THREE.Vector3(blockLeft, panelTopWorld, 0),
+      new THREE.Vector3(blockLeft + panelW, panelTopWorld, 0),
+      new THREE.Vector3(blockLeft + panelW, panelTopWorld - panelH, 0),
+      new THREE.Vector3(blockLeft, panelTopWorld - panelH, 0),
+    ];
+    const cornersScreen = cornersWorld.map(v => {
+      const p = v.clone().project(camera);
+      return {
+        x: (p.x*0.5+0.5) * window.innerWidth,
+        y: (-p.y*0.5+0.5) * window.innerHeight,
+      };
+    });
+
+    const src = [{x:0,y:0},{x:contentW,y:0},{x:contentW,y:contentH},{x:0,y:contentH}];
+    const dst = cornersScreen;
+    const A = [], b = [];
+    for (let i = 0; i < 4; i++) {
+      const sx = src[i].x, sy = src[i].y, dx = dst[i].x, dy = dst[i].y;
+      A.push([sx,sy,1,0,0,0,-dx*sx,-dx*sy]); b.push(dx);
+      A.push([0,0,0,sx,sy,1,-dy*sx,-dy*sy]); b.push(dy);
+    }
+    const h = solveLinearSystem(A, b);
+    const m = [h[0],h[3],0,h[6], h[1],h[4],0,h[7], 0,0,1,0, h[2],h[5],0,1];
+    pageContent.style.transform = `matrix3d(${m.join(',')})`;
+    pageContent.style.transformOrigin = '0 0';
+    textLayer.classList.add('visible');
+  }
+
+  // --- Pointer ---
+  const pointer = new THREE.Vector2();
+  const pointerWorld = new THREE.Vector3(-9999, -9999, 0);
+  let pointerStrength = 0, pointerActive = false;
+  let pointerNorm = { x: 0, y: 0 };
+
+  const raycaster = new THREE.Raycaster();
+  let hoveredCell = null, hoveredNav = false;
+
+  // --- Tilt ---
+  let tiltX = 0, tiltY = 0, targetTiltX = 0, targetTiltY = 0;
+
+  // --- Shatter ---
+  let shatterState = 'idle';
+  let shatterStartTime = 0;
+
+  // --- Sliver ---
+  let sliverMesh = null;
+  const sliverHit = document.getElementById('sliver-hit');
+  const sliverLabel = document.getElementById('sliver-label');
+  let sliverScale = 0, sliverTargetScale = 0;
+  let sliverHovered = false, sliverWobbleTime = 0;
+
+  function createSliver() {
+    const W = window.innerWidth, H = window.innerHeight;
+    const k = W / 1918;
+    const outline = [
+      [0.147*W, 0.243*H], [0.252*W, 0.169*H],
+      [0.287*W, 0.277*H], [0.151*W, 0.258*H],
+    ];
+    const pts = outline.map(p => [p[0], -p[1]]);
+    const shape = buildRoundedShape(pts, 12*k);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 11*k, bevelEnabled: true, bevelThickness: 2.6*k,
+      bevelSize: 2.6*k, bevelSegments: 3, curveSegments: 12,
+    });
+    geo.translate(0, 0, -11*k/2);
+    const mat = createGlassMaterial();
+    mat.iridescence = 0.35;
+    sliverMesh = new THREE.Mesh(geo, mat);
+    sliverMesh.position.set(0, 0, 0);
+    sliverMesh.scale.set(0, 0, 0);
+    sliverMesh.visible = false;
+    scene.add(sliverMesh);
+    sliverMesh.rotation.y = -0.16;
+    sliverMesh.rotation.x = 0.08;
+    if (mat.userData.shader) mat.userData.shader.uniforms.uCursorStrength.value = 0;
+
+    sliverLabel.style.left = (0.219*W) + 'px';
+    sliverLabel.style.top = (0.238*H) + 'px';
+    sliverLabel.style.transform = 'translate(-50%, -50%)';
+    sliverLabel.style.opacity = '0';
+    sliverLabel.style.pointerEvents = 'none';
+
+    const minX = Math.min(...outline.map(p=>p[0]));
+    const maxX = Math.max(...outline.map(p=>p[0]));
+    const minY = Math.min(...outline.map(p=>p[1]));
+    const maxY = Math.max(...outline.map(p=>p[1]));
+    sliverHit.style.left = minX + 'px';
+    sliverHit.style.top = minY + 'px';
+    sliverHit.style.width = (maxX-minX) + 'px';
+    sliverHit.style.height = (maxY-minY) + 'px';
+    sliverHit.style.pointerEvents = 'none';
+
+    sliverHit.addEventListener('click', () => { if (shatterState === 'shattered') startReturn(); });
+    sliverLabel.addEventListener('click', () => { if (shatterState === 'shattered') startReturn(); });
+    sliverHit.addEventListener('mouseenter', () => sliverHovered = true);
+    sliverHit.addEventListener('mouseleave', () => sliverHovered = false);
+    sliverLabel.addEventListener('mouseenter', () => sliverHovered = true);
+    sliverLabel.addEventListener('mouseleave', () => sliverHovered = false);
+  }
+  createSliver();
+
+  const linkEl = document.getElementById('dom-link');
+  linkEl.addEventListener('click', () => { if (shatterState === 'idle') startShatter(); });
+  linkEl.addEventListener('mouseenter', () => linkEl.style.borderBottomColor = '#fff');
+  linkEl.addEventListener('mouseleave', () => linkEl.style.borderBottomColor = 'transparent');
+
+  const pillEl = document.getElementById('dom-pill');
+  pillEl.addEventListener('mouseenter', () => pillEl.style.background = '#36d67e');
+  pillEl.addEventListener('mouseleave', () => pillEl.style.background = '#fff');
+
+  function startShatter() {
+    if (shatterState !== 'idle') return;
+    shatterState = 'shattering';
+    shatterStartTime = performance.now() / 1000;
+
+    const centerWorld = new THREE.Vector3(blockLeft + blockWidth/2, blockTop + blockHeight/2, 0);
+    const pieces = [];
+    if (navMesh) pieces.push({ mesh: navMesh, isNav: true, cell: null });
+    Object.values(cells).forEach(cell => pieces.push({ mesh: cell.mesh, isNav: false, cell }));
+
+    pieces.forEach((piece, index) => {
+      const mesh = piece.mesh;
+      const startPos = mesh.position.clone();
+      const startQuat = mesh.quaternion.clone();
+      const outward = new THREE.Vector3(mesh.position.x - centerWorld.x, mesh.position.y - centerWorld.y, 0).normalize();
+      const towardCam = 420 + Math.random() * 380;
+      const velocity = new THREE.Vector3(
+        outward.x * (200 + Math.random()*300) * S,
+        outward.y * (200 + Math.random()*300) * S - 400*S,
+        towardCam * S
+      );
+      const axis = new THREE.Vector3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).normalize();
+      const tumble = 2.0 + Math.random()*1.6;
+      const deltaQuat = new THREE.Quaternion().setFromAxisAngle(axis, tumble);
+
+      if (piece.cell) {
+        piece.cell.flying = true;
+        piece.cell.flyStart = shatterStartTime + index * 0.03;
+        piece.cell.flyDelay = index * 0.03;
+        piece.cell.flyStartPos = startPos.clone();
+        piece.cell.flyVelocity = velocity.clone();
+        piece.cell.flyStartQuat = startQuat.clone();
+        piece.cell.flyAxis = axis.clone();
+        piece.cell.flyTumble = tumble;
+        piece.cell.flyDeltaQuat = deltaQuat.clone();
+      } else {
+        navMesh.userData.flyStart = shatterStartTime;
+        navMesh.userData.flyDelay = 0;
+        navMesh.userData.flyStartPos = startPos.clone();
+        navMesh.userData.flyVelocity = velocity.clone();
+        navMesh.userData.flyStartQuat = startQuat.clone();
+        navMesh.userData.flyAxis = axis.clone();
+        navMesh.userData.flyTumble = tumble;
+        navMesh.userData.flyDeltaQuat = deltaQuat.clone();
+      }
+    });
+
+    textLayer.classList.remove('visible');
+    setTimeout(() => {
+      if (shatterState === 'shattering') document.getElementById('definitions-view').classList.add('visible');
+    }, 280);
+    setTimeout(() => {
+      if (shatterState === 'shattering') {
+        sliverTargetScale = 1;
+        sliverMesh.visible = true;
+        sliverHit.style.pointerEvents = 'auto';
+        sliverLabel.style.pointerEvents = 'auto';
+      }
+    }, 300);
+  }
+
+  function startReturn() {
+    if (shatterState !== 'shattered') return;
+    shatterState = 'returning';
+    shatterStartTime = performance.now() / 1000;
+    document.getElementById('definitions-view').classList.remove('visible');
+    sliverTargetScale = 0;
+    sliverHit.style.pointerEvents = 'none';
+    sliverLabel.style.pointerEvents = 'none';
+
+    const panelTopWorld = blockTop + blockHeight - navH - GAP;
+    const pieces = [];
+    if (navMesh) pieces.push({ mesh: navMesh, isNav: true, cell: null });
+    Object.values(cells).forEach(cell => pieces.push({ mesh: cell.mesh, isNav: false, cell }));
+
+    pieces.forEach((piece, index) => {
+      const mesh = piece.mesh;
+      const startPos = mesh.position.clone();
+      const startQuat = mesh.quaternion.clone();
+      let targetPos;
+      if (piece.isNav) {
+        targetPos = new THREE.Vector3(blockLeft, blockTop + blockHeight - navH, 0);
+      } else {
+        targetPos = new THREE.Vector3(blockLeft, panelTopWorld - panelH, 0);
+      }
+      if (piece.cell) {
+        piece.cell.returning = true;
+        piece.cell.returnStart = shatterStartTime + index * 0.03;
+        piece.cell.returnDelay = index * 0.03;
+        piece.cell.returnStartPos = startPos.clone();
+        piece.cell.returnStartQuat = startQuat.clone();
+        piece.cell.returnTargetPos = targetPos;
+      } else {
+        navMesh.userData.returning = true;
+        navMesh.userData.returnStart = shatterStartTime;
+        navMesh.userData.returnDelay = 0;
+        navMesh.userData.returnStartPos = startPos.clone();
+        navMesh.userData.returnStartQuat = startQuat.clone();
+        navMesh.userData.returnTargetPos = targetPos;
+      }
+    });
+  }
+
+  function resetPieces() {
+    computeBlockMetrics();
+    const panelTopWorld = blockTop + blockHeight - navH - GAP;
+    if (navMesh) {
+      navMesh.position.set(blockLeft, blockTop + blockHeight - navH, 0);
+      navMesh.quaternion.identity();
+      navMesh.userData.returning = false;
+      navMesh.userData.flyStartPos = undefined;
+    }
+    Object.values(cells).forEach(cell => {
+      cell.mesh.position.set(blockLeft, panelTopWorld - panelH, 0);
+      cell.mesh.quaternion.identity();
+      cell.textMesh.position.set(blockLeft, panelTopWorld - panelH, DEPTH*S/2 + S);
+      cell.textMesh.quaternion.identity();
+      cell.flying = false;
+      cell.returning = false;
+      cell.currentLift = 0;
+      cell.currentTiltX = 0;
+      cell.currentTiltY = 0;
+      cell.liftVel = 0;
+      cell.tiltVelX = 0;
+      cell.tiltVelY = 0;
+      cell.flyStartPos = undefined;
+    });
+    sliverScale = 0;
+    sliverMesh.scale.set(0,0,0);
+    sliverMesh.visible = false;
+    sliverLabel.style.opacity = '0';
+    sliverHit.style.pointerEvents = 'none';
+    sliverLabel.style.pointerEvents = 'none';
+    sliverHovered = false;
+  }
+
+  let lastTime = performance.now() / 1000;
+  let elapsedTime = 0;
+  let lastRebuild = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const now = performance.now() / 1000;
+    const dt = Math.min(now - lastTime, 0.05);
+    lastTime = now;
+    elapsedTime += dt;
+
+    const targetStrength = pointerActive ? 1.0 : 0.0;
+    pointerStrength += (targetStrength - pointerStrength) * (1 - Math.exp(-dt * 8));
+
+    if (pointerActive) {
+      targetTiltX = pointerNorm.x * 7 * Math.PI/180 - 1.2*Math.PI/180;
+      targetTiltY = -pointerNorm.y * 5.5 * Math.PI/180 + 0.8*Math.PI/180;
+    } else {
+      targetTiltX = 0; targetTiltY = 0;
+    }
+    const tiltLerp = 1 - Math.exp(-dt / 0.3);
+    tiltX += (targetTiltX - tiltX) * tiltLerp;
+    tiltY += (targetTiltY - tiltY) * tiltLerp;
+
+    // Apply global tilt around block center
+    const cx = blockLeft + blockWidth/2, cy = blockTop + blockHeight/2;
+    const tiltMat = new THREE.Matrix4().makeRotationX(tiltY).multiply(new THREE.Matrix4().makeRotationY(tiltX));
+    const tmp = new THREE.Vector3();
+    const applyTilt = (mesh) => {
+      if (mesh.userData.basePos === undefined) {
+        mesh.userData.basePos = mesh.position.clone();
+      }
+      tmp.copy(mesh.userData.basePos).sub(new THREE.Vector3(cx, cy, 0));
+      tmp.applyMatrix4(tiltMat);
+      tmp.add(new THREE.Vector3(cx, cy, 0));
+      mesh.position.copy(tmp);
+    };
+    // We'll apply tilt in a parent group instead — restructure below.
+
+    // Actually, let's use a pivot group for tilt. Rebuild scene with pivot.
+    // For now, skip global tilt to keep working — we'll add pivot group.
+
+    // Hover raycast
+    if (shatterState === 'idle') {
+      raycaster.setFromCamera(pointer, camera);
+      const meshes = [];
+      if (navMesh) meshes.push(navMesh);
+      Object.values(cells).forEach(cell => meshes.push(cell.mesh));
+      const intersects = raycaster.intersectObjects(meshes);
+      Object.values(cells).forEach(cell => { cell.hovered = false; cell.targetLift = 0; cell.targetTiltX = 0; cell.targetTiltY = 0; });
+      hoveredNav = false;
+      if (intersects.length > 0) {
+        const hit = intersects[0].object;
+        if (hit === navMesh) {
+          hoveredNav = true;
+        } else {
+          const cell = Object.values(cells).find(c => c.mesh === hit);
+          if (cell) {
+            cell.hovered = true;
+            cell.targetLift = 50 * S;
+            const hp = intersects[0].point;
+            const cc = new THREE.Vector3();
+            cell.mesh.getWorldPosition(cc);
+            const dx = hp.x - cc.x, dy = hp.y - cc.y;
+            const dist = Math.hypot(dx, dy) + 0.001;
+            cell.targetTiltX = (dy/dist) * 0.24;
+            cell.targetTiltY = (dx/dist) * 0.24;
+          }
+        }
+      }
+    }
+
+    // Springs
+    Object.values(cells).forEach(cell => {
+      if (cell.flying || cell.returning) return;
+      const k = 170, c = 19;
+      const lf = (cell.targetLift - cell.currentLift) * k - cell.liftVel * c;
+      cell.liftVel += lf * dt;
+      cell.currentLift += cell.liftVel * dt;
+      const tfx = (cell.targetTiltX - cell.currentTiltX) * k - cell.tiltVelX * c;
+      cell.tiltVelX += tfx * dt;
+      cell.currentTiltX += cell.tiltVelX * dt;
+      const tfy = (cell.targetTiltY - cell.currentTiltY) * k - cell.tiltVelY * c;
+      cell.tiltVelY += tfy * dt;
+      cell.currentTiltY += cell.tiltVelY * dt;
+
+      cell.mesh.position.z = cell.currentLift;
+      cell.textMesh.position.z = DEPTH*S/2 + S + cell.currentLift;
+      cell.mesh.rotation.x = cell.currentTiltX;
+      cell.mesh.rotation.y = cell.currentTiltY;
+      cell.textMesh.rotation.x = cell.currentTiltX;
+      cell.textMesh.rotation.y = cell.currentTiltY;
+    });
+
+    if (navMesh) {
+      if (hoveredNav && shatterState === 'idle') {
+        navMesh.position.z = 32 * S;
+        navMesh.material.iridescence = 1.0;
+        navMesh.material.envMapIntensity = 1.9;
+      } else {
+        navMesh.position.z = 0;
+        navMesh.material.iridescence = 0.55;
+        navMesh.material.envMapIntensity = 1.0;
+      }
+    }
+
+    Object.values(cells).forEach(cell => {
+      if (cell.flying || cell.returning) return;
+      const mat = cell.material;
+      if (cell.hovered) { mat.iridescence = 1.0; mat.envMapIntensity = 1.9; }
+      else { mat.iridescence = 0.55; mat.envMapIntensity = 1.0; }
+      if (mat.userData.shader) {
+        mat.userData.shader.uniforms.uCursorPos.value.copy(pointerWorld);
+        mat.userData.shader.uniforms.uCursorStrength.value = pointerStrength;
+        mat.userData.shader.uniforms.uS.value = S;
+      }
+    });
+
+    if (now - lastRebuild > 0.022) {
+      if (shatterState === 'idle') rebuildAllGeometries(elapsedTime, pointerWorld, pointerStrength);
+      lastRebuild = now;
+    }
+
+    // Shatter animation
+    if (shatterState === 'shattering' || shatterState === 'shattered') {
+      const t = now - shatterStartTime;
+      const gravity = -980 * S;
+      const update = (mesh, data) => {
+        if (!data.flyStartPos) return;
+        const localT = t - data.flyDelay;
+        if (localT < 0) return;
+        const dur = 0.72;
+        const progress = Math.min(localT / dur, 1);
+        const eased = progress * progress * progress;
+        const pos = data.flyStartPos.clone()
+          .add(data.flyVelocity.clone().multiplyScalar(localT))
+          .add(new THREE.Vector3(0, 0.5 * gravity * localT * localT, 0));
+        mesh.position.copy(pos);
+        const q = new THREE.Quaternion().setFromAxisAngle(data.flyAxis, data.flyTumble * eased);
+        mesh.quaternion.copy(data.flyStartQuat).multiply(q);
+      };
+      Object.values(cells).forEach(cell => {
+        if (cell.flyStartPos) {
+          update(cell.mesh, cell);
+          cell.textMesh.position.copy(cell.mesh.position);
+          cell.textMesh.quaternion.copy(cell.mesh.quaternion);
+          cell.textMesh.position.z += DEPTH*S/2 + S;
+        }
+      });
+      if (navMesh && navMesh.userData.flyStartPos) update(navMesh, navMesh.userData);
+      if (t > 0.72) shatterState = 'shattered';
+    }
+
+    // Return animation
+    if (shatterState === 'returning') {
+      const t = now - shatterStartTime;
+      const easeOutBack = (x) => {
+        const c1 = 1.70158, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x-1, 3) + c1 * Math.pow(x-1, 2);
+      };
+      const ret = (mesh, data) => {
+        if (!data.returnStartPos) return;
+        const localT = t - data.returnDelay;
+        if (localT < 0) return;
+        const progress = Math.min(localT / 0.72, 1);
+        const eased = easeOutBack(progress);
+        mesh.position.lerpVectors(data.returnStartPos, data.returnTargetPos, eased);
+        mesh.quaternion.slerpQuaternions(data.returnStartQuat, new THREE.Quaternion(), eased);
+      };
+      Object.values(cells).forEach(cell => {
+        if (cell.returnStartPos) {
+          ret(cell.mesh, { returnStartPos: cell.returnStartPos, returnTargetPos: cell.returnTargetPos, returnDelay: cell.returnDelay, returnStartQuat: cell.returnStartQuat });
+          cell.textMesh.position.copy(cell.mesh.position);
+          cell.textMesh.quaternion.copy(cell.mesh.quaternion);
+          cell.textMesh.position.z += DEPTH*S/2 + S;
+        }
+      });
+      if (navMesh && navMesh.userData.returnStartPos) ret(navMesh, navMesh.userData);
+      if (t > 0.72 + 0.1) {
+        shatterState = 'idle';
+        resetPieces();
+        textLayer.classList.add('visible');
+      }
+    }
+
+    // Sliver
+    sliverScale += (sliverTargetScale - sliverScale) * (1 - Math.exp(-dt * 8));
+    if (sliverMesh) {
+      sliverMesh.scale.setScalar(sliverScale);
+      sliverLabel.style.opacity = sliverScale;
+      sliverWobbleTime += dt;
+      const wobbleY = Math.sin(sliverWobbleTime * 1.0) * 0.03;
+      const wobbleX = Math.sin(sliverWobbleTime * 1.1 + 0.5) * 0.03;
+      let hoverTiltY = 0;
+      if (sliverHovered && shatterState === 'shattered') hoverTiltY = 0.14;
+      sliverMesh.rotation.y = -0.16 + wobbleY + hoverTiltY * 0.5;
+      sliverMesh.rotation.x = 0.08 + wobbleX;
+    }
+
+    if (shatterState === 'idle') updateTextLayer();
+
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    updateCamera();
+    computeBlockMetrics();
+    S = blockWidth / REF_WIDTH;
+    buildScene();
+    updateTextLayer();
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    pointerActive = true;
+    pointerNorm.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointerNorm.y = (e.clientY / window.innerHeight) * 2 - 1;
+    pointerWorld.set(e.clientX, -e.clientY, 0);
+  });
+  window.addEventListener('mouseleave', () => { pointerActive = false; });
+
+  updateTextLayer();
+  animate();
+}
+</script>
+</body>
+</html>
